@@ -6,6 +6,9 @@ import {
   SecurityInvestment,
   RiskAnalysisItem,
   ScenarioParameters,
+  OptimizationResult,
+  BlockchainBlock,
+  BlockchainEventType,
 } from "../types";
 import {
   INITIAL_ASSETS,
@@ -13,20 +16,13 @@ import {
   SECURITY_INVESTMENTS,
   getInitialRiskAnalysis,
 } from "../data/cyberData";
-import { calculateROSI, calculateRiskScore } from "../utils/formatters";
-
-interface OptimizationResult {
-  recommendedIds: string[];
-  totalCostINR: number;
-  remainingBudgetINR: number;
-  riskBefore: number;
-  riskAfter: number;
-  riskReductionPct: number;
-  exposureBeforeINR: number;
-  exposureAfterINR: number;
-  annualSavingsINR: number;
-  rosiPct: number;
-}
+import { calculateROSI, calculateRiskScore, formatINR } from "../utils/formatters";
+import {
+  INITIAL_AUDIT_BLOCKS,
+  calculateBlockHash,
+  verifyChainIntegrity,
+  ChainVerificationResult,
+} from "../utils/blockchain";
 
 interface CyberRiskContextType {
   activeTab: ActiveTab;
@@ -54,6 +50,18 @@ interface CyberRiskContextType {
   criticalAssetsCount: number;
   highRiskVulnsCount: number;
   activeMitigationCount: number;
+  // Blockchain Audit Trail State & Methods
+  auditChain: BlockchainBlock[];
+  addAuditBlock: (
+    eventType: BlockchainEventType,
+    description: string,
+    overrideRiskScore?: number,
+    overrideExposureINR?: number,
+    metadata?: Record<string, any>
+  ) => BlockchainBlock;
+  verifyChain: () => ChainVerificationResult;
+  tamperBlock: (blockIndex: number, tamperedDescription: string) => void;
+  restoreChain: () => void;
 }
 
 const DEFAULT_SCENARIO: ScenarioParameters = {
@@ -145,35 +153,6 @@ export const CyberRiskProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, [investments, budgetINR, baselineRiskScore, baselineFinancialExposureINR]);
 
-  const applyAIRecommendedPackage = useCallback(() => {
-    setSelectedInvestmentIds(optimalResult.recommendedIds);
-  }, [optimalResult.recommendedIds]);
-
-  const toggleInvestment = useCallback((id: string) => {
-    setSelectedInvestmentIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  }, []);
-
-  const updateScenarioParams = useCallback((params: Partial<ScenarioParameters>) => {
-    setScenarioParams((prev) => ({ ...prev, ...params }));
-  }, []);
-
-  const resetScenarioParams = useCallback(() => {
-    setScenarioParams(DEFAULT_SCENARIO);
-  }, []);
-
-  const patchVulnerability = useCallback((vulnId: string) => {
-    setVulnerabilities((prev) =>
-      prev.map((v) =>
-        v.id === vulnId ? { ...v, patchStatus: "Patched" } : v
-      )
-    );
-    setRiskAnalysisList((prev) =>
-      prev.filter((r) => !vulnId.includes(r.vulnerabilityCve))
-    );
-  }, []);
-
   // Compute dynamic risk score and financial exposure based on active investments + scenario parameters
   const { currentRiskScore, currentFinancialExposureINR } = useMemo(() => {
     // 1. Calculate investment reduction factor
@@ -247,6 +226,191 @@ export const CyberRiskProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     baselineFinancialExposureINR,
   ]);
 
+  // Blockchain Audit Ledger State
+  const [auditChain, setAuditChain] = useState<BlockchainBlock[]>(() => INITIAL_AUDIT_BLOCKS);
+
+  // Function to create and append a new verified block
+  const addAuditBlock = useCallback(
+    (
+      eventType: BlockchainEventType,
+      description: string,
+      overrideRiskScore?: number,
+      overrideExposureINR?: number,
+      metadata?: Record<string, any>
+    ): BlockchainBlock => {
+      let createdBlock: BlockchainBlock = null as any;
+
+      setAuditChain((prevChain) => {
+        const lastBlock = prevChain[prevChain.length - 1];
+        const nextBlockNumber = lastBlock ? lastBlock.blockNumber + 1 : 0;
+        const prevHash = lastBlock ? lastBlock.hash : "0x0000000000000000000000000000000000000000000000000000000000000000";
+        const now = new Date();
+        const timestamp = now.toISOString();
+        const formattedTime = now.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        const effectiveRiskScore = overrideRiskScore !== undefined ? overrideRiskScore : currentRiskScore;
+        const effectiveExposure = overrideExposureINR !== undefined ? overrideExposureINR : currentFinancialExposureINR;
+
+        const hash = calculateBlockHash(
+          nextBlockNumber,
+          timestamp,
+          eventType,
+          description,
+          effectiveRiskScore,
+          effectiveExposure,
+          prevHash
+        );
+
+        createdBlock = {
+          blockNumber: nextBlockNumber,
+          timestamp,
+          formattedTime,
+          eventType,
+          description,
+          riskScore: effectiveRiskScore,
+          financialExposureINR: effectiveExposure,
+          previousHash: prevHash,
+          hash,
+          verificationStatus: "Verified",
+          metadata,
+        };
+
+        return [...prevChain, createdBlock];
+      });
+
+      return createdBlock;
+    },
+    [currentRiskScore, currentFinancialExposureINR]
+  );
+
+  const verifyChain = useCallback((): ChainVerificationResult => {
+    return verifyChainIntegrity(auditChain);
+  }, [auditChain]);
+
+  const tamperBlock = useCallback((blockIndex: number, tamperedDescription: string) => {
+    setAuditChain((prev) =>
+      prev.map((block, idx) => {
+        if (idx === blockIndex) {
+          return {
+            ...block,
+            description: tamperedDescription,
+            verificationStatus: "Tampered",
+          };
+        }
+        return block;
+      })
+    );
+  }, []);
+
+  const restoreChain = useCallback(() => {
+    setAuditChain(INITIAL_AUDIT_BLOCKS);
+  }, []);
+
+  const applyAIRecommendedPackage = useCallback(() => {
+    setSelectedInvestmentIds(optimalResult.recommendedIds);
+    // Automatically record to blockchain audit ledger
+    addAuditBlock(
+      "Investment Optimization Applied",
+      `AI-recommended portfolio deployed under ₹${(budgetINR / 100000).toFixed(1)}L budget cap. Risk reduced by ${optimalResult.riskReductionPct}% (${optimalResult.riskBefore} → ${optimalResult.riskAfter}). Projected ROSI: ${optimalResult.rosiPct}%.`,
+      optimalResult.riskAfter,
+      optimalResult.exposureAfterINR,
+      {
+        recommendedIds: optimalResult.recommendedIds,
+        totalCostINR: optimalResult.totalCostINR,
+        rosiPct: optimalResult.rosiPct,
+      }
+    );
+  }, [optimalResult, budgetINR, addAuditBlock]);
+
+  const toggleInvestment = useCallback((id: string) => {
+    const inv = investments.find((item) => item.id === id);
+    const isCurrentlySelected = selectedInvestmentIds.includes(id);
+    
+    setSelectedInvestmentIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+
+    if (inv) {
+      const eventType: BlockchainEventType = isCurrentlySelected ? "Security Control Disabled" : "Security Control Enabled";
+      addAuditBlock(
+        eventType,
+        `${inv.name} (${inv.category}) ${isCurrentlySelected ? "deactivated" : "activated"}. Cost: ${formatINR(inv.costINR)}, Single-Control Risk Mitigation: ${inv.riskReductionPct}%.`,
+        undefined,
+        undefined,
+        { investmentId: id, costINR: inv.costINR }
+      );
+    }
+  }, [investments, selectedInvestmentIds, addAuditBlock]);
+
+  const updateScenarioParams = useCallback((params: Partial<ScenarioParameters>) => {
+    setScenarioParams((prev) => ({ ...prev, ...params }));
+
+    let eventType: BlockchainEventType = "Scenario Simulation Applied";
+    let desc = "What-If risk simulation parameters adjusted.";
+
+    if (params.mfaEnabled) {
+      eventType = "MFA Coverage Changed";
+      desc = `MFA policy modified to: ${params.mfaEnabled.toUpperCase()}. Target: FIDO2 Hardware token enforcement.`;
+    } else if (params.patchCoveragePct !== undefined) {
+      eventType = "Patch Coverage Changed";
+      desc = `Vulnerability patching SLA coverage set to ${params.patchCoveragePct}%.`;
+    } else if (params.edrCoveragePct !== undefined) {
+      eventType = "EDR Coverage Changed";
+      desc = `Endpoint Detection and Response fleet coverage scaled to ${params.edrCoveragePct}%.`;
+    } else if (params.networkSegmentation) {
+      eventType = "Security Control Enabled";
+      desc = `Network segmentation topology updated to: ${params.networkSegmentation}.`;
+    } else if (params.backupImmutability) {
+      eventType = "Disaster Recovery Architecture Updated";
+      desc = `Disaster recovery storage architecture set to: ${params.backupImmutability}.`;
+    } else if (params.activeZeroDayEmergence !== undefined) {
+      eventType = "Scenario Simulation Applied";
+      desc = params.activeZeroDayEmergence
+        ? "Active Zero-Day Threat Surge campaign simulated on external perimeter."
+        : "Zero-Day threat surge status normalized.";
+    }
+
+    addAuditBlock(eventType, desc);
+  }, [addAuditBlock]);
+
+  const resetScenarioParams = useCallback(() => {
+    setScenarioParams(DEFAULT_SCENARIO);
+    addAuditBlock(
+      "Scenario Simulation Applied",
+      "Scenario simulator reset to organizational baseline posture (76/100 risk score, ₹8.77 Cr exposure).",
+      baselineRiskScore,
+      baselineFinancialExposureINR
+    );
+  }, [baselineRiskScore, baselineFinancialExposureINR, addAuditBlock]);
+
+  const patchVulnerability = useCallback((vulnId: string) => {
+    const targetVuln = vulnerabilities.find((v) => v.id === vulnId);
+    setVulnerabilities((prev) =>
+      prev.map((v) =>
+        v.id === vulnId ? { ...v, patchStatus: "Patched" } : v
+      )
+    );
+    setRiskAnalysisList((prev) =>
+      prev.filter((r) => !vulnId.includes(r.vulnerabilityCve))
+    );
+
+    if (targetVuln) {
+      addAuditBlock(
+        "Vulnerability Remediated",
+        `Vulnerability ${targetVuln.cve} (${targetVuln.title}, CVSS ${targetVuln.cvss}) marked as Patched on asset ${targetVuln.affectedAsset}. Attack surface mitigated.`,
+        undefined,
+        undefined,
+        { cve: targetVuln.cve, cvss: targetVuln.cvss, asset: targetVuln.affectedAsset }
+      );
+    }
+  }, [vulnerabilities, addAuditBlock]);
+
   const criticalAssetsCount = useMemo(
     () => assets.filter((a) => a.criticality === "Critical" || a.riskLevel === "Critical").length,
     [assets]
@@ -287,6 +451,11 @@ export const CyberRiskProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         criticalAssetsCount,
         highRiskVulnsCount,
         activeMitigationCount: selectedInvestmentIds.length,
+        auditChain,
+        addAuditBlock,
+        verifyChain,
+        tamperBlock,
+        restoreChain,
       }}
     >
       {children}

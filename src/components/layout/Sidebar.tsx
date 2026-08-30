@@ -13,6 +13,7 @@ import {
   Zap,
   FileCheck2,
   FileText,
+  Link2,
 } from "lucide-react";
 import { formatINR } from "../../utils/formatters";
 
@@ -32,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "scenario-simulator", label: "Scenario Simulator", icon: Sliders },
   { id: "ai-assistant", label: "AI Risk Assistant", icon: Sparkles, badge: "Gemini" },
   { id: "compliance", label: "Compliance", icon: FileCheck2, badge: "77% Avg" },
+  { id: "blockchain-audit", label: "Blockchain Audit Trail", icon: Link2, badge: "Ledger" },
   { id: "reports", label: "Reports", icon: FileText, badge: "Audit" },
 ];
 

@@ -35,6 +35,7 @@ export const ReportsView: React.FC = () => {
     budgetINR,
     scenarioParams,
     setActiveTab,
+    addAuditBlock,
   } = useCyberRisk();
 
   const [reports, setReports] = useState<CyberReport[]>(INITIAL_CYBER_REPORTS);
@@ -277,8 +278,17 @@ END OF REPORT
         )
       );
 
+      // Record to blockchain audit ledger
+      addAuditBlock(
+        "Executive Report Generated",
+        `Executive Cyber Risk Report "${report.name}" compiled and cryptographically registered. Enterprise Risk: ${currentRiskScore}/100, Financial Exposure: ${formatINR(currentFinancialExposureINR)}.`,
+        currentRiskScore,
+        currentFinancialExposureINR,
+        { reportId: report.id, reportType: report.type, classification: report.classification }
+      );
+
       setGeneratingReportId(null);
-      setSuccessToast(`"${report.name}" generated successfully with latest live risk telemetry!`);
+      setSuccessToast(`"${report.name}" generated & verified on Blockchain Audit Trail!`);
 
       setTimeout(() => {
         setSuccessToast(null);

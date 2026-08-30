@@ -22,15 +22,34 @@ import {
   Info,
   Sliders,
   Check,
+  Link2,
 } from "lucide-react";
 
 export const ComplianceView: React.FC = () => {
-  const { setActiveTab, currentRiskScore, currentFinancialExposureINR } = useCyberRisk();
+  const { setActiveTab, currentRiskScore, currentFinancialExposureINR, addAuditBlock } = useCyberRisk();
 
   const [selectedFramework, setSelectedFramework] = useState<"All" | ComplianceFramework>("All");
   const [selectedStatus, setSelectedStatus] = useState<"All" | ComplianceStatus>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeControlModal, setActiveControlModal] = useState<ComplianceControl | null>(null);
+  const [auditStamping, setAuditStamping] = useState(false);
+  const [auditStampedToast, setAuditStampedToast] = useState<string | null>(null);
+
+  const handleStampComplianceProof = () => {
+    setAuditStamping(true);
+    setTimeout(() => {
+      addAuditBlock(
+        "Compliance Assessment Generated",
+        `Multi-framework compliance assessment sealed. NIST CSF (79%), ISO 27001 (72%), CIS Controls (81%). Overall score: ${overallComplianceScore}%. Verified controls: ${implementedCount}/${COMPLIANCE_CONTROLS_DATA.length}.`,
+        currentRiskScore,
+        currentFinancialExposureINR,
+        { overallComplianceScore, implementedCount, highPriorityGapsCount }
+      );
+      setAuditStamping(false);
+      setAuditStampedToast("Compliance Assessment cryptographically sealed in Blockchain Audit Trail!");
+      setTimeout(() => setAuditStampedToast(null), 4000);
+    }, 500);
+  };
 
   // Filter controls
   const filteredControls = COMPLIANCE_CONTROLS_DATA.filter((ctrl) => {
@@ -96,10 +115,36 @@ export const ComplianceView: React.FC = () => {
             <span className="text-cyan-300 font-medium">NIST CSF 2.0, ISO/IEC 27001:2022, and CIS Controls v8</span>. Unmet controls correlate directly with active FAIR financial risk exposure.
           </span>
         </div>
-        <span className="text-[10px] font-mono bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700 whitespace-nowrap self-start md:self-auto">
-          Audit Cycle: 2026 Q3 &bull; Continuous Sync
-        </span>
+        <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+          <button
+            onClick={handleStampComplianceProof}
+            disabled={auditStamping}
+            className="flex items-center gap-1.5 bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 border border-cyan-500/40 px-2.5 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Link2 className="w-3.5 h-3.5 text-cyan-400" />
+            {auditStamping ? "Sealing Record..." : "Seal Proof to Blockchain"}
+          </button>
+          <span className="text-[10px] font-mono bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700 whitespace-nowrap">
+            Audit Cycle: 2026 Q3 &bull; Continuous Sync
+          </span>
+        </div>
       </div>
+
+      {/* Audit Stamped Toast Notification */}
+      {auditStampedToast && (
+        <div className="bg-emerald-950/90 border border-emerald-500/50 p-3 px-4 rounded-xl text-xs text-emerald-300 flex items-center justify-between shadow-lg animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{auditStampedToast}</span>
+          </div>
+          <button
+            onClick={() => setActiveTab("blockchain-audit")}
+            className="text-[11px] underline font-semibold text-emerald-200 hover:text-white cursor-pointer ml-4 shrink-0"
+          >
+            View in Blockchain Audit Trail &rarr;
+          </button>
+        </div>
+      )}
 
       {/* KPI Overview Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

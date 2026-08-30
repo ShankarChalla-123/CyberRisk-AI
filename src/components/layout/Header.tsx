@@ -62,6 +62,11 @@ export const Header: React.FC = () => {
           title: "Cybersecurity Compliance Dashboard",
           subtitle: "Multi-framework control mapping across NIST CSF 2.0, ISO/IEC 27001, and CIS Controls v8",
         };
+      case "blockchain-audit":
+        return {
+          title: "Blockchain Audit Trail",
+          subtitle: "Tamper-evident cryptographic ledger of security decisions, optimizations & compliance proofs",
+        };
       case "reports":
         return {
           title: "Cyber Risk & Actuarial Reports",

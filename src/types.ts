@@ -107,7 +107,37 @@ export type ActiveTab =
   | "scenario-simulator"
   | "ai-assistant"
   | "compliance"
+  | "blockchain-audit"
   | "reports";
+
+export type BlockchainEventType =
+  | "Genesis Block"
+  | "Baseline Risk Assessment Generated"
+  | "Investment Optimization Applied"
+  | "Security Control Enabled"
+  | "Security Control Disabled"
+  | "MFA Coverage Changed"
+  | "EDR Coverage Changed"
+  | "Patch Coverage Changed"
+  | "Scenario Simulation Applied"
+  | "Compliance Assessment Generated"
+  | "Executive Report Generated"
+  | "Vulnerability Remediated"
+  | "Disaster Recovery Architecture Updated";
+
+export interface BlockchainBlock {
+  blockNumber: number;
+  timestamp: string;
+  formattedTime: string;
+  eventType: BlockchainEventType;
+  description: string;
+  riskScore: number;
+  financialExposureINR: number;
+  previousHash: string;
+  hash: string;
+  verificationStatus: "Verified" | "Tampered" | "Pending";
+  metadata?: Record<string, any>;
+}
 
 export type ComplianceFramework = "NIST CSF" | "ISO/IEC 27001" | "CIS Controls";
 export type ComplianceStatus = "Implemented" | "Partial" | "Missing";

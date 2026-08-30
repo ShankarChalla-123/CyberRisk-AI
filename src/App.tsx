@@ -10,6 +10,7 @@ import { InvestmentOptimizerView } from "./components/pages/InvestmentOptimizerV
 import { ScenarioSimulatorView } from "./components/pages/ScenarioSimulatorView";
 import { AiRiskAssistantView } from "./components/pages/AiRiskAssistantView";
 import { ComplianceView } from "./components/pages/ComplianceView";
+import { BlockchainAuditView } from "./components/pages/BlockchainAuditView";
 import { ReportsView } from "./components/pages/ReportsView";
 
 const MainContent: React.FC = () => {
@@ -33,6 +34,8 @@ const MainContent: React.FC = () => {
         return <AiRiskAssistantView />;
       case "compliance":
         return <ComplianceView />;
+      case "blockchain-audit":
+        return <BlockchainAuditView />;
       case "reports":
         return <ReportsView />;
       default:

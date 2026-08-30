@@ -14,6 +14,7 @@ import {
   FileCheck2,
   FileText,
   Link2,
+  X,
 } from "lucide-react";
 import { formatINR } from "../../utils/formatters";
 
@@ -37,15 +38,27 @@ const NAV_ITEMS: NavItem[] = [
   { id: "reports", label: "Reports", icon: FileText, badge: "Audit" },
 ];
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const { activeTab, setActiveTab, currentRiskScore, currentFinancialExposureINR, highRiskVulnsCount } = useCyberRisk();
 
-  return (
-    <aside className="w-64 bg-slate-900/90 border-r border-slate-800/80 flex flex-col shrink-0 h-screen sticky top-0 backdrop-blur-md select-none">
+  const handleNavClick = (id: ActiveTab) => {
+    setActiveTab(id);
+    if (onClose) {
+      onClose();
+    }
+  };
+
+  const renderSidebarContent = (isMobile = false) => (
+    <div className="flex flex-col h-full">
       {/* Brand Header */}
       <div className="p-5 border-b border-slate-800/80 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 p-0.5 shadow-lg shadow-cyan-500/20 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 p-0.5 shadow-lg shadow-cyan-500/20 flex items-center justify-center shrink-0">
             <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
               <ShieldCheck className="w-5 h-5 text-cyan-400" />
             </div>
@@ -58,6 +71,16 @@ export const Sidebar: React.FC = () => {
             <p className="text-[11px] text-slate-400 tracking-tight">Risk Quantification</p>
           </div>
         </div>
+
+        {isMobile && (
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-slate-700/60 transition-colors"
+            aria-label="Close navigation menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {/* Navigation List */}
@@ -73,16 +96,16 @@ export const Sidebar: React.FC = () => {
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all group ${
+              onClick={() => handleNavClick(item.id)}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all group cursor-pointer ${
                 isActive
                   ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shadow-sm shadow-cyan-500/10 font-semibold"
                   : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent"
               }`}
             >
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-3 min-w-0">
                 <Icon
-                  className={`w-4 h-4 transition-colors ${
+                  className={`w-4 h-4 shrink-0 transition-colors ${
                     isActive ? "text-cyan-400" : "text-slate-400 group-hover:text-slate-300"
                   }`}
                 />
@@ -91,7 +114,7 @@ export const Sidebar: React.FC = () => {
 
               {item.badge && (
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
+                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono shrink-0 ml-2 ${
                     isActive
                       ? "bg-cyan-400/20 text-cyan-200 border border-cyan-400/40"
                       : "bg-slate-800 text-slate-400 border border-slate-700/50"
@@ -106,7 +129,7 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Real-time Enterprise Telemetry Widget */}
-      <div className="p-3 m-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+      <div className="p-3 m-3 rounded-xl bg-slate-950/70 border border-slate-800/80 shrink-0">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 flex items-center gap-1">
             <Zap className="w-3 h-3 text-cyan-400" /> Live Posture
@@ -123,7 +146,7 @@ export const Sidebar: React.FC = () => {
           </div>
           <div className="bg-slate-900/80 p-2 rounded-lg border border-slate-800/50">
             <div className="text-[10px] text-slate-400">Est. Exposure</div>
-            <div className="text-sm font-bold font-mono text-rose-400">
+            <div className="text-sm font-bold font-mono text-rose-400 truncate">
               {formatINR(currentFinancialExposureINR)}
             </div>
           </div>
@@ -134,6 +157,34 @@ export const Sidebar: React.FC = () => {
           <span className="font-mono text-rose-300 font-bold">{highRiskVulnsCount} CVEs</span>
         </div>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* 1. Desktop Permanent Sidebar (visible on md screens and above, hidden on mobile) */}
+      <aside className="hidden md:flex w-64 bg-slate-900/90 border-r border-slate-800/80 flex-col shrink-0 h-screen sticky top-0 backdrop-blur-md select-none">
+        {renderSidebarContent(false)}
+      </aside>
+
+      {/* 2. Mobile Drawer Backdrop (below 768px) */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 md:hidden transition-opacity"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* 3. Mobile Slide-out Drawer (below 768px) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-slate-900 border-r border-slate-800/80 flex flex-col h-full shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {renderSidebarContent(true)}
+      </aside>
+    </>
   );
 };
+

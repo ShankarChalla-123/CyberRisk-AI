@@ -1,15 +1,18 @@
 import React from "react";
 import { useCyberRisk } from "../../context/CyberRiskContext";
-import { formatINR, getSeverityBadgeClass } from "../../utils/formatters";
+import { formatINR } from "../../utils/formatters";
 import {
   TrendingDown,
   Sparkles,
   Sliders,
-  AlertTriangle,
-  Info,
+  Menu,
 } from "lucide-react";
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  onOpenMobileNav?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav }) => {
   const {
     activeTab,
     setActiveTab,
@@ -17,7 +20,6 @@ export const Header: React.FC = () => {
     currentFinancialExposureINR,
     baselineRiskScore,
     baselineFinancialExposureINR,
-    activeMitigationCount,
   } = useCyberRisk();
 
   const getTabTitle = () => {
@@ -85,20 +87,33 @@ export const Header: React.FC = () => {
   const exposureReduced = baselineFinancialExposureINR - currentFinancialExposureINR;
 
   return (
-    <header className="bg-slate-900/60 border-b border-slate-800/80 px-6 py-4 backdrop-blur-md sticky top-0 z-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Title */}
-        <div>
-          <h1 className="text-xl font-bold text-slate-100 tracking-tight flex items-center gap-2">
-            {title}
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+    <header className="bg-slate-900/60 border-b border-slate-800/80 px-4 py-3 sm:px-5 sm:py-3.5 md:px-6 md:py-4 backdrop-blur-md sticky top-0 z-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
+        {/* Title & Hamburger Row */}
+        <div className="flex items-center gap-3">
+          {/* Mobile Hamburger Button */}
+          {onOpenMobileNav && (
+            <button
+              onClick={onOpenMobileNav}
+              className="md:hidden p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 flex items-center justify-center shrink-0 transition-colors"
+              aria-label="Open Navigation Menu"
+            >
+              <Menu className="w-5 h-5 text-cyan-400" />
+            </button>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg md:text-xl font-bold text-slate-100 tracking-tight flex items-center gap-2 truncate">
+              {title}
+            </h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 break-words leading-relaxed">{subtitle}</p>
+          </div>
         </div>
 
         {/* Live Top Telemetry Bar */}
-        <div className="flex items-center flex-wrap gap-2.5">
+        <div className="flex items-center flex-wrap gap-2 sm:gap-2.5">
           {/* Estimated Annual Loss Metric */}
-          <div className="bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800 flex items-center gap-2">
+          <div className="bg-slate-950/80 px-2.5 py-1.5 sm:px-3 rounded-lg border border-slate-800 flex items-center gap-1.5 sm:gap-2">
             <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
               Est. Annual Loss:
             </span>
@@ -114,7 +129,7 @@ export const Header: React.FC = () => {
           </div>
 
           {/* Enterprise Risk Score Metric */}
-          <div className="bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800 flex items-center gap-2">
+          <div className="bg-slate-950/80 px-2.5 py-1.5 sm:px-3 rounded-lg border border-slate-800 flex items-center gap-1.5 sm:gap-2">
             <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
               Risk Score:
             </span>
@@ -140,10 +155,10 @@ export const Header: React.FC = () => {
           {activeTab !== "ai-assistant" && (
             <button
               onClick={() => setActiveTab("ai-assistant")}
-              className="flex items-center gap-1.5 bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-600/50 hover:to-blue-600/50 text-cyan-300 border border-cyan-500/40 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shadow-sm shadow-cyan-500/10 cursor-pointer"
+              className="flex items-center gap-1.5 bg-gradient-to-r from-cyan-600/30 to-blue-600/30 hover:from-cyan-600/50 hover:to-blue-600/50 text-cyan-300 border border-cyan-500/40 px-2.5 py-1.5 sm:px-3 rounded-lg text-xs font-medium transition-all shadow-sm shadow-cyan-500/10 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Ask AI Risk Advisor</span>
+              <span className="whitespace-nowrap">Ask AI Risk Advisor</span>
             </button>
           )}
 
@@ -151,10 +166,10 @@ export const Header: React.FC = () => {
           {activeTab !== "scenario-simulator" && (
             <button
               onClick={() => setActiveTab("scenario-simulator")}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer"
+              className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 sm:px-3 rounded-lg text-xs font-medium transition-all cursor-pointer"
             >
               <Sliders className="w-3.5 h-3.5 text-slate-300" />
-              <span>Test Scenarios</span>
+              <span className="whitespace-nowrap">Test Scenarios</span>
             </button>
           )}
         </div>

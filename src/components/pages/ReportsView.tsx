@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useCyberRisk } from "../../context/CyberRiskContext";
 import { CyberReport } from "../../types";
-import { INITIAL_CYBER_REPORTS, COMPLIANCE_FRAMEWORK_STATS } from "../../data/complianceData";
+import { COMPLIANCE_FRAMEWORK_STATS } from "../../data/complianceData";
 import { formatINR } from "../../utils/formatters";
-import { generateExecutivePdfReport } from "../../utils/pdfGenerator";
+import { generatePdfReport, ReportType } from "../../utils/pdfGenerator";
 import {
   FileText,
   Download,
@@ -20,6 +20,69 @@ import {
   Activity,
   FileDown,
 } from "lucide-react";
+
+const INITIAL_REPORTS_LIST: CyberReport[] = [
+  {
+    id: "rep-1",
+    name: "Executive Cyber Risk Report",
+    type: "executive",
+    description: "Board-level briefing summarizing enterprise risk score, high-priority CVE vulnerabilities, and total estimated annual loss exposure.",
+    generatedDate: "Today, 10:30 AM",
+    riskScore: 76,
+    financialExposureINR: 87700000,
+    classification: "CONFIDENTIAL // BOARD DECK",
+    version: "v3.4",
+    author: "CyberRisk AI Engine",
+  },
+  {
+    id: "rep-2",
+    name: "Financial Risk Exposure Report",
+    type: "financial",
+    description: "Deep-dive actuarial loss analysis using the FAIR model (ARO × SLE), asset-level financial exposures, and DPDP liability estimates in INR.",
+    generatedDate: "Today, 09:15 AM",
+    riskScore: 76,
+    financialExposureINR: 87700000,
+    classification: "CONFIDENTIAL // CFO & AUDIT COMMITTEE",
+    version: "v2.1",
+    author: "FAIR Quantification Subsystem",
+  },
+  {
+    id: "rep-3",
+    name: "Investment Optimization Report",
+    type: "investment",
+    description: "Algorithmic Knapsack budget allocation strategy, ROSI projections, prioritized control rollouts, and simulated risk drop trajectories.",
+    generatedDate: "Yesterday, 04:45 PM",
+    riskScore: 76,
+    financialExposureINR: 87700000,
+    classification: "CONFIDENTIAL // CISO & STRATEGY COMMITTEE",
+    version: "v4.0",
+    author: "Cyber Investment Optimizer",
+  },
+  {
+    id: "rep-4",
+    name: "Compliance & Regulatory Report",
+    type: "compliance",
+    description: "Cross-framework audit scorecard benchmarked against NIST CSF 2.0, ISO/IEC 27001:2022, CIS Controls v8, and RBI/SEBI directives with prioritized gap remediation.",
+    generatedDate: "Yesterday, 02:20 PM",
+    riskScore: 76,
+    financialExposureINR: 87700000,
+    classification: "CONFIDENTIAL // REGULATORY & ASSURANCE",
+    version: "v1.8",
+    author: "Compliance & Governance Engine",
+  },
+  {
+    id: "rep-5",
+    name: "Blockchain Audit Trail Report",
+    type: "compliance" as unknown as CyberReport["type"],
+    description: "Cryptographically sealed SHA-256 audit ledger report with tamper-evident governance proofs, block integrity checks, and timeline telemetry.",
+    generatedDate: "Today, 11:00 AM",
+    riskScore: 76,
+    financialExposureINR: 87700000,
+    classification: "VERIFIED AUDIT RECORD // CRYPTOGRAPHICALLY SEALED",
+    version: "v1.0",
+    author: "Blockchain Ledger Subsystem",
+  },
+];
 
 export const ReportsView: React.FC = () => {
   const {
@@ -38,12 +101,24 @@ export const ReportsView: React.FC = () => {
     addAuditBlock,
   } = useCyberRisk();
 
-  const [reports, setReports] = useState<CyberReport[]>(INITIAL_CYBER_REPORTS);
+  const [reports, setReports] = useState<CyberReport[]>(INITIAL_REPORTS_LIST);
   const [previewReport, setPreviewReport] = useState<CyberReport | null>(null);
   const [generatingReportId, setGeneratingReportId] = useState<string | null>(null);
   const [generatedReports, setGeneratedReports] = useState<Record<string, string>>({});
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [copiedPreview, setCopiedPreview] = useState(false);
+
+  // Helper to resolve the correct ReportType for PDF generation
+  const getReportType = (report: CyberReport): ReportType => {
+    const name = (report.name || "").toLowerCase();
+    const type = (report.type || "").toLowerCase();
+
+    if (name.includes("blockchain") || type === "blockchain") return "blockchain";
+    if (name.includes("financial") || type === "financial") return "financial";
+    if (name.includes("investment") || type === "investment") return "investment";
+    if (name.includes("compliance") || type === "compliance") return "compliance";
+    return "executive";
+  };
 
   // Helper to trigger browser Blob download without backend server
   const downloadReportFile = (content: string, filename = "CyberRisk_AI_Risk_Report.txt") => {
@@ -325,25 +400,38 @@ END OF REPORT
       );
     }
 
-    try {
-      // Generate and download executive PDF report
-      generateExecutivePdfReport({
-        organizationName: "FinBank Technologies",
-        reportName: report.name,
-        currentRiskScore,
-        currentFinancialExposureINR,
-        baselineRiskScore,
-        baselineFinancialExposureINR,
-        budgetINR,
-        assets,
-        vulnerabilities,
-        investments,
-        selectedInvestmentIds,
-        optimalResult,
-        scenarioParams,
-      });
+    const reportType = getReportType(report);
 
-      setSuccessToast(`CyberRisk_AI_Executive_Risk_Report.pdf generated and downloaded successfully!`);
+    try {
+      // Generate and download PDF report with designated report type
+      generatePdfReport(
+        {
+          organizationName: "FinBank Technologies",
+          reportName: report.name,
+          currentRiskScore,
+          currentFinancialExposureINR,
+          baselineRiskScore,
+          baselineFinancialExposureINR,
+          budgetINR,
+          assets,
+          vulnerabilities,
+          investments,
+          selectedInvestmentIds,
+          optimalResult,
+          scenarioParams,
+        },
+        reportType
+      );
+
+      const filenameMap: Record<ReportType, string> = {
+        executive: "Executive_Cyber_Risk_Report.pdf",
+        financial: "Financial_Risk_Exposure_Report.pdf",
+        investment: "Investment_Optimization_Report.pdf",
+        compliance: "Compliance_Regulatory_Report.pdf",
+        blockchain: "Blockchain_Audit_Trail_Report.pdf",
+      };
+
+      setSuccessToast(`${filenameMap[reportType]} generated and downloaded successfully!`);
     } catch (err) {
       console.error("Error generating PDF:", err);
       setSuccessToast("PDF generation initiated.");

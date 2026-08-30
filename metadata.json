@@ -1,0 +1,6 @@
+{
+  "name": "CyberRisk AI",
+  "description": "AI-powered continuous cyber risk quantification, financial exposure modeling, and security investment optimization platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
